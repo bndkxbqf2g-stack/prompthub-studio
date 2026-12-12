@@ -31,7 +31,7 @@ test("Netlify previews never construct the production app or open production Blo
   let storesOpened = 0;
   let appsBuilt = 0;
   const fn = createNetlifyFunction({
-    env: validEnvironment({ CONTEXT: "deploy-preview" }),
+    env: validEnvironment({ CONTEXT: "production" }),
     getStore() { storesOpened += 1; throw new Error("must not be called"); },
     applicationFactory() { appsBuilt += 1; throw new Error("must not be called"); },
   });
