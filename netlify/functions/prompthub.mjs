@@ -28,8 +28,8 @@ export function createNetlifyFunction({
 } = {}) {
   let applicationPromise = null;
 
-  return async function handleNetlifyRequest(request) {
-    if (env.CONTEXT !== "production") return json(404, "production_api_disabled");
+  return async function handleNetlifyRequest(request, context = {}) {
+    if (context?.deploy?.context !== "production") return json(404, "production_api_disabled");
 
     let expectedOrigin;
     let requestOrigin;
@@ -76,8 +76,8 @@ export function createNetlifyFunction({
 
 const handleRequest = createNetlifyFunction();
 
-export default async function handler(request) {
-  return handleRequest(request);
+export default async function handler(request, context) {
+  return handleRequest(request, context);
 }
 
 export const config = {
