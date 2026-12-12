@@ -9,7 +9,7 @@ function validEnvironment(overrides = {}) {
     AUTH_MODE: "github",
     PROMPTHUB_PUBLIC_ORIGIN: "https://prompthub.example",
     SESSION_SECRET: "a-test-production-secret-with-more-than-32-characters",
-    GITHUB_TOKEN: "server-only-control-token",
+    GITHUB_CONTROL_TOKEN: "server-only-control-token",
     GITHUB_REPOSITORY: "owner/private-control",
     GITHUB_CLIENT_ID: "oauth-client-id",
     GITHUB_CLIENT_SECRET: "oauth-client-secret",

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GitHubOAuth, parseCookies, safeLocalRedirectPath } from "../src/auth/github-oauth.mjs";
 
-test("GitHub OAuth uses server-side token storage and validates state", async () => {
+test("GitHub OAuth discards provider token after profile lookup and validates state", async () => {
   const fetchImpl = async (url) => {
     if (url === "https://github.com/login/oauth/access_token") {
       return new Response(JSON.stringify({ access_token: "server-side-only" }), { status: 200, headers: { "content-type": "application/json" } });
@@ -31,7 +31,7 @@ test("GitHub OAuth uses server-side token storage and validates state", async ()
   const session = await auth.getSession({ headers: { cookie: result.cookie } });
   assert.equal(session.user.login, "allowed-user");
   assert.equal(session.provider, "github");
-  assert.equal(session.token, "server-side-only");
+  assert.equal(session.token, undefined);
   assert.doesNotMatch(result.cookie, /server-side-only/);
   await auth.logout({ headers: { cookie: result.cookie } });
   assert.equal(await auth.getSession({ headers: { cookie: result.cookie } }), null);

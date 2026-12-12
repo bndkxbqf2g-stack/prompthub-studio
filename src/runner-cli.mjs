@@ -16,12 +16,13 @@ if (config.mode !== "github") {
   console.error("Runner not configured: CODEX_EXECUTABLE is required; no work was started");
   process.exitCode = 2;
 } else {
-  const client = createGitHubClient(config);
-  const controlPlane = createControlPlane(config, { githubClient: client });
+  const controlClient = createGitHubClient(config, { token: config.github.controlToken });
+  const projectClient = createGitHubClient(config, { token: config.github.projectsToken });
+  const controlPlane = createControlPlane(config, { githubClient: controlClient });
   await controlPlane.assertRepositorySafety();
   const projectService = new ProjectService({
-    store: new GitHubProjectStore({ client, controlRepository: config.github.repository, branch: config.github.branch }),
-    client,
+    store: new GitHubProjectStore({ client: controlClient, controlRepository: config.github.repository, branch: config.github.branch }),
+    client: projectClient,
     controlPlane,
     controlRepository: config.github.repository,
   });

@@ -75,10 +75,12 @@ function decryptSession(encrypted, id, key) {
       decipher.final(),
     ]).toString("utf8");
     const session = JSON.parse(plaintext);
-    if (session.id !== id || !session.user || typeof session.token !== "string" || session.provider !== "github") {
+    if (session.id !== id || !session.user || session.provider !== "github") {
       throw new Error("invalid session record");
     }
-    return session;
+    const hasLegacyToken = typeof session.token === "string" && session.token.length > 0;
+    const { token: _legacyToken, ...safeSession } = session;
+    return { session: safeSession, hasLegacyToken };
   } catch {
     throw new Error("server-side session data is invalid");
   }
@@ -95,12 +97,12 @@ export class NetlifyBlobSessionStore {
     this.ttlMs = ttlMs;
   }
 
-  async create({ user, token, provider = "github" }) {
-    if (typeof token !== "string" || !token || provider !== "github") throw new Error("invalid GitHub session");
+  async create({ user, provider = "github" }) {
+    if (!user || provider !== "github") throw new Error("invalid GitHub session");
     const now = this.now();
     const expiresAtMs = now.getTime() + this.ttlMs;
     const id = `${String(expiresAtMs).padStart(13, "0")}.${randomUUID()}`;
-    const session = { id, user, token, provider, createdAt: now.toISOString(), expiresAt: new Date(expiresAtMs).toISOString() };
+    const session = { id, user, provider, createdAt: now.toISOString(), expiresAt: new Date(expiresAtMs).toISOString() };
     const result = await this.store.setJSON(`${SESSION_PREFIX}${id}`, encryptSession(session, this.key), {
       onlyIfNew: true,
       metadata: { expiresAt: session.expiresAt },
@@ -124,7 +126,11 @@ export class NetlifyBlobSessionStore {
     }
     const encrypted = await this.store.get(key, { consistency: "strong", type: "json" });
     if (!encrypted) return null;
-    const session = decryptSession(encrypted, id, this.key);
+    const { session, hasLegacyToken } = decryptSession(encrypted, id, this.key);
+    if (hasLegacyToken) {
+      await this.store.delete(key);
+      return null;
+    }
     if (Date.parse(session.expiresAt) !== expiresAtMs || expiresAtMs <= this.now().getTime()) {
       await this.store.delete(key);
       return null;

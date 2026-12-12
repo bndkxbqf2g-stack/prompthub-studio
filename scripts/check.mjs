@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 
 const forbidden = [
   /console\.log\([^\n]*(?:token|secret|password|cookie)/i,
-  /process\.env\.(?:GITHUB_TOKEN|GITHUB_CLIENT_SECRET|SESSION_SECRET)\s*\)/,
+  /process\.env\.(?:GITHUB_TOKEN|GITHUB_CONTROL_TOKEN|GITHUB_PROJECTS_TOKEN|GITHUB_CLIENT_SECRET|SESSION_SECRET)\s*\)/,
 ];
 
 async function walk(directory) {

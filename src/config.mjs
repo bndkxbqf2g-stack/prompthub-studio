@@ -101,8 +101,8 @@ export function readConfig(env = process.env) {
   if (nodeEnv === "production" && authMode === "github" && listValue(env.GITHUB_ALLOWED_LOGINS).length === 0) {
     throw new Error("GITHUB_ALLOWED_LOGINS must contain at least one login in production");
   }
-  if (mode === "github" && (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY)) {
-    throw new Error("GITHUB_TOKEN and GITHUB_REPOSITORY are required in github mode");
+  if (mode === "github" && (!env.GITHUB_CONTROL_TOKEN || !env.GITHUB_REPOSITORY)) {
+    throw new Error("GITHUB_CONTROL_TOKEN and GITHUB_REPOSITORY are required in github mode");
   }
   if (authMode === "github" && (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET)) {
     throw new Error("GitHub OAuth credentials are required when AUTH_MODE=github");
@@ -124,7 +124,8 @@ export function readConfig(env = process.env) {
     sessionSecret,
     github: Object.freeze({
       apiUrl: env.GITHUB_API_URL ?? "https://api.github.com",
-      token: env.GITHUB_TOKEN ?? "",
+      controlToken: env.GITHUB_CONTROL_TOKEN ?? "",
+      projectsToken: env.GITHUB_PROJECTS_TOKEN ?? "",
       repository: env.GITHUB_REPOSITORY ?? "",
       branch: env.GITHUB_BRANCH ?? "main",
       requirePrivate: env.GITHUB_REQUIRE_PRIVATE !== "false",

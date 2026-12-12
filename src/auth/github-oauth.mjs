@@ -45,10 +45,10 @@ export class SessionStore {
     this.sessions = new Map();
   }
 
-  create({ user, token, provider = null }) {
+  create({ user, provider = null }) {
     const id = globalThis.crypto.randomUUID();
     const now = this.now();
-    this.sessions.set(id, { id, user, token, provider, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + this.ttlMs).toISOString() });
+    this.sessions.set(id, { id, user, provider, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + this.ttlMs).toISOString() });
     return id;
   }
 
@@ -138,7 +138,7 @@ export class GitHubOAuth {
     const github = new GitHubClient({ token: tokenPayload.access_token, fetchImpl: this.fetchImpl });
     const profile = await github.getUser();
     if (this.allowedLogins.size > 0 && !this.allowedLogins.has(profile.login)) throw new Error("GitHub account is not allowed");
-    const sessionId = await this.store.create({ user: { login: profile.login, id: profile.id, name: profile.name ?? profile.login, avatar_url: profile.avatar_url }, token: tokenPayload.access_token, provider: "github" });
+    const sessionId = await this.store.create({ user: { login: profile.login, id: profile.id, name: profile.name ?? profile.login, avatar_url: profile.avatar_url }, provider: "github" });
     const cookieValue = `${sessionId}.${await hmacBase64Url(sessionId, this.sessionSecret)}`;
     return {
       redirectTo: safeLocalRedirectPath(pending.returnTo, this.publicOrigin),

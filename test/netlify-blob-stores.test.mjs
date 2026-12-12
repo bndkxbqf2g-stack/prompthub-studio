@@ -38,7 +38,7 @@ class MemoryBlobs {
   }
 }
 
-test("Netlify session records encrypt GitHub tokens, enforce expiry, and support logout", async () => {
+test("Netlify session records omit GitHub access tokens, enforce expiry, and support logout", async () => {
   const blobs = new MemoryBlobs();
   let now = new Date("2026-11-16T12:00:00.000Z");
   const sessions = new NetlifyBlobSessionStore({
@@ -48,11 +48,24 @@ test("Netlify session records encrypt GitHub tokens, enforce expiry, and support
     ttlMs: 60_000,
   });
 
-  const id = await sessions.create({ user: { login: "tester", id: 17 }, token: "github-access-token-private" });
+  const id = await sessions.create({ user: { login: "tester", id: 17 }, token: "legacy-token-must-be-ignored" });
   const stored = blobs.values.get(`sessions/${id}`).value;
   assert.equal(stored.version, 1);
-  assert.doesNotMatch(JSON.stringify(stored), /github-access-token-private/);
-  assert.equal((await sessions.get(id)).token, "github-access-token-private");
+  assert.doesNotMatch(JSON.stringify(stored), /legacy-token-must-be-ignored/);
+  assert.equal((await sessions.get(id)).token, undefined);
+
+  const legacySession = await sessions.create({ user: { login: "legacy", id: 18 } });
+  const legacyRecord = blobs.values.get(`sessions/${legacySession}`).value;
+  const key = sessions.key;
+  const { createCipheriv, randomBytes } = await import("node:crypto");
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from(legacySession, "utf8"));
+  const legacyPayload = { id: legacySession, user: { login: "legacy", id: 18 }, token: "old-encrypted-token", provider: "github", createdAt: new Date("2026-11-16T12:00:00.000Z").toISOString(), expiresAt: new Date("2026-11-16T12:01:00.000Z").toISOString() };
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(legacyPayload), "utf8"), cipher.final()]);
+  blobs.values.set(`sessions/${legacySession}`, { ...legacyRecord, value: { version: 1, iv: iv.toString("base64url"), ciphertext: ciphertext.toString("base64url"), tag: cipher.getAuthTag().toString("base64url") } });
+  assert.equal(await sessions.get(legacySession), null);
+  assert.equal(blobs.values.has(`sessions/${legacySession}`), false);
 
   now = new Date("2026-11-16T12:01:01.000Z");
   assert.equal(await sessions.get(id), null);

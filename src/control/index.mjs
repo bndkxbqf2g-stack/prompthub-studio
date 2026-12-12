@@ -4,7 +4,7 @@ import { MemoryControlPlane } from "./memory-control-plane.mjs";
 
 export function createControlPlane(config, { fetchImpl = globalThis.fetch, now, githubClient } = {}) {
   if (config.mode === "memory") return new MemoryControlPlane({ maxActiveJobs: config.runner.maxActiveJobs, leaseTtlMs: config.runner.leaseTtlMs, now });
-  const client = githubClient ?? new GitHubClient({ token: config.github.token, apiUrl: config.github.apiUrl, fetchImpl });
+  const client = githubClient ?? new GitHubClient({ token: config.github.controlToken ?? config.github.token, apiUrl: config.github.apiUrl, fetchImpl });
   return new GitHubControlPlane({
     client,
     repository: config.github.repository,
@@ -17,6 +17,6 @@ export function createControlPlane(config, { fetchImpl = globalThis.fetch, now, 
   });
 }
 
-export function createGitHubClient(config, { fetchImpl = globalThis.fetch } = {}) {
-  return new GitHubClient({ token: config.github.token, apiUrl: config.github.apiUrl, fetchImpl });
+export function createGitHubClient(config, { fetchImpl = globalThis.fetch, token = config.github.controlToken ?? config.github.token } = {}) {
+  return new GitHubClient({ token, apiUrl: config.github.apiUrl, fetchImpl });
 }
