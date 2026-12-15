@@ -74,12 +74,16 @@ export function readConfig(env = process.env) {
   const requiredCommands = jsonCommandListValue(env.PROMPTHUB_REQUIRED_CHECKS_JSON, "PROMPTHUB_REQUIRED_CHECKS_JSON", [[npmExecutable, "test"], [npmExecutable, "run", "check"]]);
   const sessionSecret = env.SESSION_SECRET ?? "development-only-session-secret-change-me";
   const publicOrigin = env.PROMPTHUB_PUBLIC_ORIGIN ?? `http://${host}:${port}`;
+  const oauthScopes = listValue(env.GITHUB_OAUTH_SCOPES, ["read:user"]);
 
   if (!new Set(["memory", "github"]).has(mode)) {
     throw new Error("PROMPTHUB_MODE must be memory or github");
   }
   if (!new Set(["local", "github"]).has(authMode)) {
     throw new Error("AUTH_MODE must be local or github");
+  }
+  if (authMode === "github" && (oauthScopes.length !== 1 || oauthScopes[0] !== "read:user")) {
+    throw new Error("GITHUB_OAUTH_SCOPES must be read:user");
   }
   if (nodeEnv === "production" && authMode === "local") {
     throw new Error("AUTH_MODE=local is forbidden in production");
@@ -132,7 +136,7 @@ export function readConfig(env = process.env) {
       allowedLogins: listValue(env.GITHUB_ALLOWED_LOGINS),
       clientId: env.GITHUB_CLIENT_ID ?? "",
       clientSecret: env.GITHUB_CLIENT_SECRET ?? "",
-      oauthScopes: listValue(env.GITHUB_OAUTH_SCOPES, ["read:user"]),
+      oauthScopes: Object.freeze(oauthScopes),
     }),
     runner: Object.freeze({
       id: env.PROMPTHUB_RUNNER_ID ?? "mac-runner-local",

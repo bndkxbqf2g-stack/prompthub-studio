@@ -21,8 +21,11 @@ function productionEnv(overrides = {}) {
 }
 
 test("production configuration requires HTTPS and an explicit login allowlist", () => {
-  assert.equal(readConfig(productionEnv()).runner.maxActiveJobs, MAX_ACTIVE_JOBS);
+  const config = readConfig(productionEnv());
+  assert.equal(config.runner.maxActiveJobs, MAX_ACTIVE_JOBS);
+  assert.deepEqual(config.github.oauthScopes, ["read:user"]);
   assert.throws(() => readConfig(productionEnv({ GITHUB_ALLOWED_LOGINS: "" })), /ALLOW/);
+  assert.throws(() => readConfig(productionEnv({ GITHUB_OAUTH_SCOPES: "read:user,repo" })), /GITHUB_OAUTH_SCOPES/);
   assert.throws(() => readConfig(productionEnv({ PROMPTHUB_PUBLIC_ORIGIN: "http://control.example" })), /HTTPS/);
   assert.throws(() => readConfig(productionEnv({ PROMPTHUB_PUBLIC_ORIGIN: "https://control.example/base" })), /without a path/);
   assert.equal(readConfig(productionEnv({ PROMPTHUB_PUBLIC_ORIGIN: "https://control.example/" })).publicOrigin, "https://control.example");
