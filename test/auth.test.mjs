@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GitHubOAuth, parseCookies, safeLocalRedirectPath } from "../src/auth/github-oauth.mjs";
 
-test("GitHub OAuth discards provider token after profile lookup and validates state", async () => {
+test("GitHub OAuth requests only profile scope, discards provider token, and validates state", async () => {
   const fetchImpl = async (url) => {
     if (url === "https://github.com/login/oauth/access_token") {
       return new Response(JSON.stringify({ access_token: "server-side-only" }), { status: 200, headers: { "content-type": "application/json" } });
@@ -22,7 +22,9 @@ test("GitHub OAuth discards provider token after profile lookup and validates st
     fetchImpl,
   });
   const start = await auth.start();
-  const state = new URL(start.location).searchParams.get("state");
+  const authorizationUrl = new URL(start.location);
+  const state = authorizationUrl.searchParams.get("state");
+  assert.equal(authorizationUrl.searchParams.get("scope"), "read:user");
   const cookies = parseCookies(start.cookie);
   await assert.rejects(() => auth.callback({ code: "code", state: "wrong", cookies }), /state/);
   const result = await auth.callback({ code: "code", state, cookies });

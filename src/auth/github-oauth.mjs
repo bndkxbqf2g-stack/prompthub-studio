@@ -88,7 +88,7 @@ export class LocalAuth {
 }
 
 export class GitHubOAuth {
-  constructor({ clientId, clientSecret, scopes = ["read:user", "repo"], publicOrigin, sessionSecret, allowedLogins = [], production = false, fetchImpl = globalThis.fetch, now = () => new Date(), store = new SessionStore({ now }), stateStore = null } = {}) {
+  constructor({ clientId, clientSecret, scopes = ["read:user"], publicOrigin, sessionSecret, allowedLogins = [], production = false, fetchImpl = globalThis.fetch, now = () => new Date(), store = new SessionStore({ now }), stateStore = null } = {}) {
     if (!clientId || !clientSecret) throw new Error("GitHub OAuth credentials are required");
     if (!sessionSecret || sessionSecret.length < 32) throw new Error("session secret is too short");
     this.clientId = clientId;
