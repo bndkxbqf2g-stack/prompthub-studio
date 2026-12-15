@@ -193,7 +193,8 @@ für Änderungen an `main` dargestellt.
 ## Konfiguration
 
 Alle Variablen sind in `.env.example` dokumentiert. Secrets werden nur über die
-Umgebung eingespeist. Wichtige Variablen: `GITHUB_TOKEN`, `GITHUB_REPOSITORY`,
+Umgebung eingespeist. Wichtige Variablen: `GITHUB_CONTROL_TOKEN`, optional
+`GITHUB_PROJECTS_TOKEN`, `GITHUB_REPOSITORY`,
 `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`,
 `PROMPTHUB_PROJECT_ROOT`, `CODEX_EXECUTABLE`, `PROMPTHUB_PUBLIC_ORIGIN` und
 `PROMPTHUB_MODE`.
@@ -235,7 +236,16 @@ die verschlüsselte Environment-Variable-Verwaltung des Anbieters:
 - `NODE_ENV=production`, `PROMPTHUB_MODE=github`, `AUTH_MODE=github`
 - `PROMPTHUB_PUBLIC_ORIGIN=https://<production-host>` ohne Pfad
 - `SESSION_SECRET` mit mindestens 32 zufälligen Zeichen
-- `GITHUB_TOKEN` mit minimal nötigen Rechten auf das private Control-Repository
+- `GITHUB_CONTROL_TOKEN` als Fine-grained PAT, auf genau das private
+  Control-Repository beschränkt (Contents und Issues: Read/Write; Metadata:
+  Read, standardmäßig erforderlich)
+- `GITHUB_PROJECTS_TOKEN` optional als separater Fine-grained PAT mit nur
+  Read-Rechten auf die ausdrücklich verbundenen privaten Projekt-Repositories.
+  Ohne diesen Token können nur öffentliche Projekt-Repositories gelesen werden.
+- Wenn bisher `GITHUB_TOKEN` verwendet wurde, muss es vor dem Start der neuen
+  Version in `GITHUB_CONTROL_TOKEN` umbenannt werden. Die alte Variable wird
+  absichtlich nicht als Fallback akzeptiert. `GITHUB_PROJECTS_TOKEN` bleibt
+  optional und darf nicht dieselben Schreibrechte wie das Control-Token haben.
 - `GITHUB_REPOSITORY=<owner>/<private-control-repository>` und
   `GITHUB_BRANCH=main`, `GITHUB_REQUIRE_PRIVATE=true`
 - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
@@ -245,8 +255,11 @@ die verschlüsselte Environment-Variable-Verwaltung des Anbieters:
 Die OAuth-App benötigt als Callback
 `https://<production-host>/auth/github/callback`. Die Anwendung prüft die
 Allowlist, bindet schreibende API-Anfragen an denselben Origin und setzt in
-Production `Secure`, `HttpOnly` und `SameSite=Lax` Cookies. GitHub-Sitzungen
-werden serverseitig in Netlify Blobs mit AES-256-GCM verschlüsselt. OAuth-State
+Production `Secure`, `HttpOnly` und `SameSite=Lax` Cookies. GitHub-OAuth-
+Zugriffstokens werden nach dem einmaligen Profilabruf verworfen und nicht in
+Sitzungen gespeichert. Sitzungen enthalten nur das Allowlist-geprüfte Profil
+und Metadaten und werden serverseitig in Netlify Blobs mit AES-256-GCM
+verschlüsselt. OAuth-State
 wird per stark konsistentem ETag-CAS einmalig konsumiert. Vorschau- und
 Branch-Deployments liefern für API-, OAuth- und Health-Routen `404` und öffnen
 keinen Produktions-Blobs-Store; Produktions-Secrets dürfen deshalb nur dem

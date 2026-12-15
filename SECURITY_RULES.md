@@ -37,8 +37,17 @@ Interpretation noch durch Konfigurationsvorschläge lockern.
 
 - API bindet lokal an `127.0.0.1`; der Runner nutzt ausschließlich ausgehende
   HTTPS-Requests. Es gibt keinen Runner-Webserver.
-- OAuth-Access-Tokens bleiben serverseitig im Session-Store. Die PWA erhält nur
+- GitHub-OAuth fordert nur `read:user` an. Das Zugriffstoken dient ausschließlich
+  dem Profil- und Allowlist-Abruf und wird danach verworfen. Repo-Zugriffe laufen
+  über getrennte, minimal berechtigte serverseitige Control- und optionalen
+  Projekt-Lesetoken; keines dieser Tokens erreicht die PWA. Die PWA erhält nur
   eine opaque, signierte HttpOnly-Session-ID.
+
+  Begründung der Regeländerung: GitHub-OAuth wird nur für die Identität und
+  Allowlist-Prüfung benötigt. Repository-Zugriffe verwenden getrennte Fine-
+  grained Tokens mit engerem Zugriffsumfang. Das dauerhafte Speichern eines
+  nicht benötigten OAuth-Tokens würde eine zusätzliche Berechtigung und ein
+  zusätzliches Geheimnis in der Session halten.
 - Cookies sind `HttpOnly`, `SameSite=Lax` und in Produktion `Secure`; die
   Produktion verweigert unsichere Mock-Authentifizierung.
 - Security-Header: CSP ohne Inline-Skripte, `X-Frame-Options: DENY`,

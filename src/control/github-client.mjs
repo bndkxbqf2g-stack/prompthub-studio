@@ -15,9 +15,8 @@ function encodePath(path) {
 
 export class GitHubClient {
   constructor({ token, apiUrl = "https://api.github.com", fetchImpl = globalThis.fetch } = {}) {
-    if (!token) throw new Error("GitHub token is required");
     if (typeof fetchImpl !== "function") throw new Error("fetch implementation is required");
-    this.token = token;
+    this.token = typeof token === "string" && token ? token : null;
     this.apiUrl = apiUrl.replace(/\/$/, "");
     this.fetchImpl = fetchImpl;
   }
@@ -28,7 +27,7 @@ export class GitHubClient {
       signal,
       headers: {
         Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${this.token}`,
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
         "X-GitHub-Api-Version": "2022-11-28",
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,

@@ -21,13 +21,14 @@ export async function createApplication({
   logger = console,
 } = {}) {
   const config = readConfig(env);
-  const githubClient = config.mode === "github" ? createGitHubClient(config, { fetchImpl }) : null;
-  const controlPlane = createControlPlane(config, { ...(githubClient ? { githubClient } : {}), fetchImpl });
+  const controlClient = config.mode === "github" ? createGitHubClient(config, { fetchImpl, token: config.github.controlToken }) : null;
+  const projectClient = config.mode === "github" ? createGitHubClient(config, { fetchImpl, token: config.github.projectsToken }) : null;
+  const controlPlane = createControlPlane(config, { ...(controlClient ? { githubClient: controlClient } : {}), fetchImpl });
   if (typeof controlPlane.assertRepositorySafety === "function") await controlPlane.assertRepositorySafety();
-  const projectService = githubClient
+  const projectService = controlClient
     ? new ProjectService({
-        store: new GitHubProjectStore({ client: githubClient, controlRepository: config.github.repository, branch: config.github.branch }),
-        client: githubClient,
+        store: new GitHubProjectStore({ client: controlClient, controlRepository: config.github.repository, branch: config.github.branch }),
+        client: projectClient,
         controlPlane,
         controlRepository: config.github.repository,
       })

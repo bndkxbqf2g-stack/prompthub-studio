@@ -4,13 +4,12 @@ import handle, { config, createNetlifyFunction } from "../netlify/functions/prom
 
 function validEnvironment(overrides = {}) {
   return {
-    CONTEXT: "production",
     NODE_ENV: "development",
     PROMPTHUB_MODE: "github",
     AUTH_MODE: "github",
     PROMPTHUB_PUBLIC_ORIGIN: "https://prompthub.example",
     SESSION_SECRET: "a-test-production-secret-with-more-than-32-characters",
-    GITHUB_TOKEN: "server-only-control-token",
+    GITHUB_CONTROL_TOKEN: "server-only-control-token",
     GITHUB_REPOSITORY: "owner/private-control",
     GITHUB_CLIENT_ID: "oauth-client-id",
     GITHUB_CLIENT_SECRET: "oauth-client-secret",
@@ -32,15 +31,29 @@ test("Netlify previews never construct the production app or open production Blo
   let storesOpened = 0;
   let appsBuilt = 0;
   const fn = createNetlifyFunction({
-    env: validEnvironment({ CONTEXT: "deploy-preview" }),
+    env: validEnvironment({ CONTEXT: "production" }),
     getStore() { storesOpened += 1; throw new Error("must not be called"); },
     applicationFactory() { appsBuilt += 1; throw new Error("must not be called"); },
   });
 
-  const response = await fn(new Request("https://preview.example/api/me"));
+  const response = await fn(new Request("https://preview.example/api/me"), { deploy: { context: "deploy-preview" } });
   assert.equal(response.status, 404);
   assert.equal((await response.json()).error, "production_api_disabled");
   assert.deepEqual({ storesOpened, appsBuilt }, { storesOpened: 0, appsBuilt: 0 });
+});
+
+test("Netlify function fails closed when deploy context is missing", async () => {
+  let storesOpened = 0;
+  const fn = createNetlifyFunction({
+    env: validEnvironment(),
+    getStore() { storesOpened += 1; throw new Error("must not be called"); },
+    applicationFactory() { throw new Error("must not be called"); },
+  });
+
+  const response = await fn(new Request("https://prompthub.example/api/me"));
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "production_api_disabled");
+  assert.equal(storesOpened, 0);
 });
 
 test("Netlify function checks the configured public origin before accessing provider state", async () => {
@@ -50,7 +63,7 @@ test("Netlify function checks the configured public origin before accessing prov
     getStore() { storesOpened += 1; return fakeStore(); },
   });
 
-  const response = await fn(new Request("https://other.example/api/me"));
+  const response = await fn(new Request("https://other.example/api/me"), { deploy: { context: "production" } });
   assert.equal(response.status, 421);
   assert.equal(storesOpened, 0);
 });
@@ -73,8 +86,8 @@ test("production function shares the app, uses strongly consistent server-side s
     },
   });
 
-  const first = await fn(new Request("https://prompthub.example/api/me"));
-  const second = await fn(new Request("https://prompthub.example/healthz"));
+  const first = await fn(new Request("https://prompthub.example/api/me"), { deploy: { context: "production" } });
+  const second = await fn(new Request("https://prompthub.example/healthz"), { deploy: { context: "production" } });
   assert.equal(first.status, 200);
   assert.equal(second.status, 200);
   assert.equal(await first.text(), "ready");
@@ -90,7 +103,7 @@ test("production function shares the app, uses strongly consistent server-side s
 
 test("production misconfiguration returns a generic unavailable response without exposing secrets", async () => {
   const fn = createNetlifyFunction({ env: validEnvironment({ GITHUB_CLIENT_SECRET: "" }), getStore() { throw new Error("must not be called"); } });
-  const response = await fn(new Request("https://prompthub.example/api/me"));
+  const response = await fn(new Request("https://prompthub.example/api/me"), { deploy: { context: "production" } });
   assert.equal(response.status, 503);
   assert.doesNotMatch(await response.text(), /oauth-client|secret|private-control/);
 });

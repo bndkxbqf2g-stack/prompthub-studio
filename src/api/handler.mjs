@@ -250,6 +250,10 @@ export function createRequestHandler({ config, controlPlane, auth, projectServic
         if (action === "decision" && request.method === "POST") {
           if (session.provider !== "github" || session.local === true) return json(403, { error: "github_human_authentication_required_for_approval_decisions" });
           const payload = await bodyJson(request, 10_000);
+          if (payload.decision === "approve") {
+            const paused = await checkJobAdmission(request, session, pathname);
+            if (paused) return paused;
+          }
           const approval = await approvalManager.decide(approvalId, payload, {
             actor: session.user.login,
             authenticatedGithub: true,
@@ -259,6 +263,8 @@ export function createRequestHandler({ config, controlPlane, auth, projectServic
         }
         if (action === "resume" && request.method === "POST") {
           if (session.provider !== "github" || session.local === true) return json(403, { error: "github_human_authentication_required_for_approval_decisions" });
+          const paused = await checkJobAdmission(request, session, pathname);
+          if (paused) return paused;
           return json(200, { approval: await approvalManager.resume(approvalId, { actor: session.user.login, authenticatedGithub: true }) });
         }
         if (action === "cancel" && request.method === "POST") {

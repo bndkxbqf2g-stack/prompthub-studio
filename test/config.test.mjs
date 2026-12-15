@@ -9,7 +9,8 @@ function productionEnv(overrides = {}) {
     AUTH_MODE: "github",
     PROMPTHUB_PUBLIC_ORIGIN: "https://control.example",
     SESSION_SECRET: "a-production-session-secret-that-is-long-enough",
-    GITHUB_TOKEN: "configured-server-token",
+    GITHUB_CONTROL_TOKEN: "configured-control-token",
+    GITHUB_PROJECTS_TOKEN: "configured-project-read-token",
     GITHUB_REPOSITORY: "owner/private-control",
     GITHUB_CLIENT_ID: "client",
     GITHUB_CLIENT_SECRET: "secret",
@@ -20,11 +21,22 @@ function productionEnv(overrides = {}) {
 }
 
 test("production configuration requires HTTPS and an explicit login allowlist", () => {
-  assert.equal(readConfig(productionEnv()).runner.maxActiveJobs, MAX_ACTIVE_JOBS);
+  const config = readConfig(productionEnv());
+  assert.equal(config.runner.maxActiveJobs, MAX_ACTIVE_JOBS);
+  assert.deepEqual(config.github.oauthScopes, ["read:user"]);
   assert.throws(() => readConfig(productionEnv({ GITHUB_ALLOWED_LOGINS: "" })), /ALLOW/);
+  assert.throws(() => readConfig(productionEnv({ GITHUB_OAUTH_SCOPES: "read:user,repo" })), /GITHUB_OAUTH_SCOPES/);
   assert.throws(() => readConfig(productionEnv({ PROMPTHUB_PUBLIC_ORIGIN: "http://control.example" })), /HTTPS/);
   assert.throws(() => readConfig(productionEnv({ PROMPTHUB_PUBLIC_ORIGIN: "https://control.example/base" })), /without a path/);
   assert.equal(readConfig(productionEnv({ PROMPTHUB_PUBLIC_ORIGIN: "https://control.example/" })).publicOrigin, "https://control.example");
+});
+
+test("GitHub mode requires a dedicated control token and keeps project access separate", () => {
+  const config = readConfig(productionEnv());
+  assert.equal(config.github.controlToken, "configured-control-token");
+  assert.equal(config.github.projectsToken, "configured-project-read-token");
+  assert.throws(() => readConfig(productionEnv({ GITHUB_CONTROL_TOKEN: "", GITHUB_TOKEN: "legacy-token" })), /GITHUB_CONTROL_TOKEN/);
+  assert.equal(readConfig(productionEnv({ GITHUB_PROJECTS_TOKEN: "" })).github.projectsToken, "");
 });
 
 test("Codex JSONL telemetry is enabled in the default runner arguments", () => {
