@@ -65,6 +65,43 @@ test("approval endpoint requires the explicit human decision", async () => {
   });
 });
 
+test("automation approval execution stays blocked when quota evidence is unavailable", async () => {
+  const config = readConfig({ NODE_ENV: "test", PROMPTHUB_MODE: "memory", AUTH_MODE: "local" });
+  let gateChecks = 0;
+  let decisions = 0;
+  let resumes = 0;
+  const handler = createRequestHandler({
+    config,
+    controlPlane: createControlPlane(config),
+    auth: { async getSession() { return { user: { login: "allowed-user" }, provider: "github" }; } },
+    approvalManager: {
+      async decide() { decisions += 1; return { id: "approval-1", status: "rejected" }; },
+      async resume() { resumes += 1; return { id: "approval-1", status: "succeeded" }; },
+    },
+    jobAdmissionGate: {
+      async check() {
+        gateChecks += 1;
+        return { status: "unknown", allowed: false, reason: "quota_status_unavailable", source: "unavailable" };
+      },
+    },
+  });
+
+  const approve = await handler(new Request("https://prompthub.example/api/automation/approvals/approval-1/decision", {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": "approval-decision-1" },
+    body: JSON.stringify({ decision: "approve" }),
+  }));
+  assert.equal(approve.status, 503);
+  assert.equal((await approve.json()).error, "job_admission_paused");
+
+  const resume = await handler(new Request("https://prompthub.example/api/automation/approvals/approval-1/resume", { method: "POST" }));
+  assert.equal(resume.status, 503);
+  assert.equal((await resume.json()).error, "job_admission_paused");
+  assert.equal(gateChecks, 2);
+  assert.equal(decisions, 0);
+  assert.equal(resumes, 0);
+});
+
 test("OAuth callback handler rejects an external redirect from an auth adapter", async () => {
   const config = readConfig({ NODE_ENV: "test", PROMPTHUB_MODE: "memory", AUTH_MODE: "local" });
   const handler = createRequestHandler({
