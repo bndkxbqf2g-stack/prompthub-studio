@@ -13,10 +13,18 @@ Priorität:
 1. `SECURITY_RULES.md`
 2. `CLOUD_COST_RULES.md`
 3. `ACCEPTANCE_CRITERIA.md`
-4. `ARCHITECTURE.md`
-5. `AUTONOMY_RULES.md`
-6. `DEVELOPMENT_PLAN.md`
-7. übrige Dokumentation und Implementierungsdetails
+4. `PRODUCT_DIRECTION.md` – verbindliche Produktstrategie und Priorisierung
+5. `ARCHITECTURE.md`
+6. `AUTONOMY_RULES.md`
+7. `DEVELOPMENT_PLAN.md`
+8. übrige Dokumentation und Implementierungsdetails
+
+Für strategische Produktentscheidungen und die Reihenfolge künftiger Phasen ist
+`PRODUCT_DIRECTION.md` verbindlich. GPT‑6.3 Astra konzipiert und strukturiert
+Phasen und Pläne; GPT‑6 Luna führt freigegebene operative Arbeit aus. Diese
+Aufgabenteilung erweitert keine Berechtigung und setzt verfügbare Modellfunktionen
+voraus. Die Produktausrichtung darf Sicherheits-, Kosten- und Abnahmegates nie
+abschwächen.
 
 ## Arbeitsweise
 
